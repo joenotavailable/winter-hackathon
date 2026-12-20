@@ -1,0 +1,97 @@
+{
+  "Comment": "Party photo-dump processing pipeline: validate -> dedupe -> preview -> hash/cluster",
+  "StartAt": "ValidateAndHash",
+  "States": {
+    "ValidateAndHash": {
+      "Type": "Task",
+      "Resource": "${ValidateAndHashFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "IsDuplicate"
+    },
+    "IsDuplicate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isDuplicate",
+          "BooleanEquals": true,
+          "Next": "Done"
+        }
+      ],
+      "Default": "GeneratePreview"
+    },
+    "GeneratePreview": {
+      "Type": "Task",
+      "Resource": "${GeneratePreviewFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "ScoreAndCluster"
+    },
+    "ScoreAndCluster": {
+      "Type": "Task",
+      "Resource": "${ScoreAndClusterFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "Done"
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "${MarkFailedFunctionArn}",
+      "End": true
+    },
+    "Done": {
+      "Type": "Succeed"
+    }
+  }
+}

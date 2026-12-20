@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Node / Frontend
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+
+# Python / SAM
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.aws-sam/
+samconfig.toml
+
+# Amplify
+.amplify/
+
+# Xcode
+xcuserdata/
+DerivedData/

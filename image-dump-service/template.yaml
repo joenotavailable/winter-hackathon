@@ -1,0 +1,485 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  WinterHacks party platform: invite creation + RSVP, resumable mobile
+  photo-dump uploads with exact/near-duplicate detection and
+  swipe-to-keep/discard, on-demand format/quality downloads, and a
+  collage-record API. Everything shares one DynamoDB table keyed by partyId.
+
+Parameters:
+  PartyBucketName:
+    Type: String
+    Default: party-photos-bucket
+    Description: Globally-unique S3 bucket name (account id/region get appended by you if needed).
+  EnablePublicTemplateAssets:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true only when account-level S3 public access blocks allow bucket policies.
+
+Conditions:
+  PublishTemplateAssets: !Equals [!Ref EnablePublicTemplateAssets, 'true']
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref PhotosTable
+        BUCKET_NAME: !Ref PartyBucketName
+
+Resources:
+
+  # ---------------------------------------------------------------- storage
+  PhotosTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: partyId
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: uploaderId
+          AttributeType: S
+        - AttributeName: uploadedAt
+          AttributeType: N
+        - AttributeName: photoCleanup
+          AttributeType: S
+        - AttributeName: photoExpiresAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: partyId
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: ByUploader
+          KeySchema:
+            - AttributeName: uploaderId
+              KeyType: HASH
+            - AttributeName: uploadedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        - IndexName: ExpiringAlbums
+          KeySchema:
+            - AttributeName: photoCleanup
+              KeyType: HASH
+            - AttributeName: photoExpiresAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: KEYS_ONLY
+
+  PartyBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref PartyBucketName
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: ['*']
+            AllowedMethods: [GET, PUT, POST]
+            AllowedHeaders: ['*']
+      NotificationConfiguration:
+        QueueConfigurations:
+          - Event: s3:ObjectCreated:*
+            Queue: !GetAtt ProcessingQueue.Arn
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: originals/
+    DependsOn:
+      - ProcessingQueuePolicy
+
+  # Theme/template assets (backgrounds, stickers, default invite + collage
+  # layouts) are plain static files -- no Lambda needed to serve them, just
+  # a scoped public-read policy on this one prefix. Upload templates.json +
+  # images under assets/templates/ after deploy (see README).
+  TemplateAssetsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: PublishTemplateAssets
+    Properties:
+      Bucket: !Ref PartyBucket
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub 'arn:aws:s3:::${PartyBucketName}/assets/templates/*'
+
+  ProcessingDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600  # 14 days, enough to inspect/replay failures
+
+  ProcessingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ProcessingDLQ.Arn
+        maxReceiveCount: 3
+
+  # Breaks the classic S3<->SQS circular dependency: the policy's condition
+  # references the bucket ARN built from its *name* (a Parameter), not from
+  # !GetAtt on the bucket resource, so the queue can exist before the bucket.
+  ProcessingQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ProcessingQueue]
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: {Service: s3.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt ProcessingQueue.Arn
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !Sub 'arn:aws:s3:::${PartyBucketName}'
+
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: layers/common/
+      CompatibleRuntimes: [python3.12]
+
+  # ---------------------------------------------------------------- API
+  PartyApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: ['Content-Type', 'X-Guest-Id', 'X-Host-Secret']
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+
+  ExpirePhotosFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/expire_photos/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 300
+      Events:
+        Sweep:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 hour)
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:BatchWriteItem]
+              Resource:
+                - !GetAtt PhotosTable.Arn
+                - !Sub '${PhotosTable.Arn}/index/ExpiringAlbums'
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt PartyBucket.Arn
+              Condition:
+                StringLike:
+                  s3:prefix: ['originals/*', 'derivatives/*']
+            - Effect: Allow
+              Action: s3:DeleteObject
+              Resource:
+                - !Sub '${PartyBucket.Arn}/originals/*'
+                - !Sub '${PartyBucket.Arn}/derivatives/*'
+
+  PresignUploadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/presign_upload/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+        - S3CrudPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/photos/presign
+            Method: POST
+
+  StartPipelineFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/start_pipeline/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref PhotoPipelineStateMachine
+      Policies:
+        - StepFunctionsExecutionPolicy: {StateMachineName: !GetAtt PhotoPipelineStateMachine.Name}
+        - SQSPollerPolicy: {QueueName: !GetAtt ProcessingQueue.QueueName}
+      Events:
+        Sqs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ProcessingQueue.Arn
+            BatchSize: 5
+
+  ValidateAndHashFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/validate_and_hash/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+        - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
+
+  GeneratePreviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/generate_preview/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      MemorySize: 1024
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+        - S3CrudPolicy: {BucketName: !Ref PartyBucketName}
+    Metadata:
+      BuildMethod: python3.12
+
+  ScoreAndClusterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/score_and_cluster/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+        - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
+    Metadata:
+      BuildMethod: python3.12
+
+  MarkFailedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/mark_failed/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+
+  ListPhotosFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/list_photos/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+        - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/photos
+            Method: GET
+
+  SwipeActionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/swipe_action/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/photos/{photoId}/swipe
+            Method: POST
+
+  DownloadTransformFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/download_transform/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      MemorySize: 1024
+      Timeout: 30
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+        - S3CrudPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/photos/{photoId}/download
+            Method: GET
+    Metadata:
+      BuildMethod: python3.12
+
+  # ---------------------------------------------------------------- parties / invite
+  CreatePartyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/create_party/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties
+            Method: POST
+
+  GetPartyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/get_party/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}
+            Method: GET
+
+  UpdatePartyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/update_party/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}
+            Method: PUT
+
+  # ---------------------------------------------------------------- rsvp
+  RsvpGuestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rsvp_guest/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/rsvp
+            Method: POST
+
+  ListRsvpFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/list_rsvp/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/rsvp
+            Method: GET
+
+  # ---------------------------------------------------------------- collage
+  PresignCollageUploadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/presign_collage_upload/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+        - S3CrudPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/collage/presign
+            Method: POST
+
+  RecordCollageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/record_collage/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref PhotosTable}
+        - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/collage
+            Method: POST
+
+  ListCollagesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/list_collages/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+        - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/collage
+            Method: GET
+
+  # ---------------------------------------------------------------- pipeline
+  PhotoPipelineStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/photo_pipeline.asl.json
+      DefinitionSubstitutions:
+        ValidateAndHashFunctionArn: !GetAtt ValidateAndHashFunction.Arn
+        GeneratePreviewFunctionArn: !GetAtt GeneratePreviewFunction.Arn
+        ScoreAndClusterFunctionArn: !GetAtt ScoreAndClusterFunction.Arn
+        MarkFailedFunctionArn: !GetAtt MarkFailedFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref ValidateAndHashFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref GeneratePreviewFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref ScoreAndClusterFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref MarkFailedFunction}
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the photo-dump API
+    Value: !Sub 'https://${PartyApi}.execute-api.${AWS::Region}.amazonaws.com'
+  BucketName:
+    Value: !Ref PartyBucketName
+  TableName:
+    Value: !Ref PhotosTable
+  StateMachineArn:
+    Value: !Ref PhotoPipelineStateMachine

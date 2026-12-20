@@ -1,0 +1,134 @@
+.date-field {
+  position: relative;
+  min-width: 0;
+}
+.date-validation {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  bottom: 0;
+}
+.date-field .picker {
+  justify-content: flex-start;
+}
+.date-field .picker[aria-invalid="true"] {
+  border-color: #cd3945;
+}
+.date-field .picker:focus-visible {
+  outline: 2px solid #8263de;
+  outline-offset: 2px;
+}
+.event-picker {
+  width: min(435px, 94%);
+}
+.event-picker .dialog-content {
+  padding: 25px;
+}
+.event-picker h2 {
+  font-size: 26px;
+}
+.month-nav {
+  margin: 20px 0 12px;
+}
+.month-nav .icon-button {
+  border: 1px solid var(--line);
+}
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  align-items: center;
+  gap: 4px;
+}
+.calendar-days small {
+  padding: 6px 0;
+}
+.calendar-days button {
+  height: 41px;
+  border-radius: 12px;
+}
+.calendar-days .outside {
+  color: var(--muted);
+  font-weight: 430;
+}
+.calendar-days [aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.date-shortcuts {
+  display: flex;
+  gap: 7px;
+  margin: 15px 0 0;
+}
+.date-shortcuts button {
+  flex: 1;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  border-radius: 20px;
+  padding: 10px 2px;
+}
+.clock-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin: 30px auto 20px;
+}
+.clock-input select {
+  font-size: 25px;
+  font-weight: 720;
+  min-width: 0;
+  width: 28%;
+  height: 66px;
+  margin: 0;
+}
+.clock-input div {
+  display: flex;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+}
+.clock-input button {
+  padding: 13px 8px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+.event-picker .primary {
+  margin-top: 24px;
+  min-height: 47px;
+}
+.event-picker button:not(.primary):hover {
+  background: #9380da24;
+}
+.event-picker button[aria-pressed="true"],
+.event-picker button[aria-pressed="true"]:hover {
+  background: var(--yellow);
+  color: #191816;
+}
+@media (max-width: 480px) {
+  .event-picker .dialog-content {
+    padding: 23px 15px;
+  }
+  .date-shortcuts button {
+    font-size: 12px;
+  }
+  .clock-input select {
+    padding: 0 6px;
+  }
+  .calendar-days {
+    gap: 1px;
+  }
+  .calendar-days button {
+    height: 39px;
+  }
+  .date-field .picker {
+    font-size: 14px;
+  }
+}
+@media (max-width: 400px) {
+  .date-field .picker svg:last-child {
+    display: none;
+  }
+}

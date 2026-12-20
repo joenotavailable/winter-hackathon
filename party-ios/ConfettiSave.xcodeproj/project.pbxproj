@@ -1,0 +1,457 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		23849A83A6AA8DEFE0661E38 /* ConfettiSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E984C235FE219A3856797A /* ConfettiSave.swift */; };
+		2C38E49A8B697C1A2C2FBD34 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BDF566B2444F8E81F8B9E6EE /* Foundation.framework */; };
+		770FDDAADA64E76D58645326 /* PhotoImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F90BBCACDA2C55E2B63B714 /* PhotoImport.swift */; };
+		7CE85CD15F51D3833445D9B2 /* SaveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA141D517AF12FE8B586950 /* SaveView.swift */; };
+		BE882D660A1B0260DECE05B9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BDF566B2444F8E81F8B9E6EE /* Foundation.framework */; };
+		C26E1B12901F8F37B6D966AA /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78164052F4F50DEA4CAA844B /* ShareViewController.swift */; };
+		D831EFEF757206090FE5D9EE /* PhotoImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F90BBCACDA2C55E2B63B714 /* PhotoImport.swift */; };
+		FC80375C15F7A3405B5A5CE2 /* ConfettiShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 2622BA7B845A04780D06283C /* ConfettiShare.appex */; };
+		FFE04C6C0D1DEC684FB6F811 /* SaveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA141D517AF12FE8B586950 /* SaveView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DF70BF84FE2946954A763E04 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2C61433C4C8F99ACC96A9082 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 415B6CA5E321F51E132CB9AC;
+			remoteInfo = ConfettiShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1B89D492DA9805726E37D01E /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FC80375C15F7A3405B5A5CE2 /* ConfettiShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		2622BA7B845A04780D06283C /* ConfettiShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ConfettiShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		71A26A8EC1D6602418EA414C /* ConfettiSave.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ConfettiSave.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		78164052F4F50DEA4CAA844B /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		9F90BBCACDA2C55E2B63B714 /* PhotoImport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoImport.swift; sourceTree = "<group>"; };
+		B0E984C235FE219A3856797A /* ConfettiSave.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConfettiSave.swift; sourceTree = "<group>"; };
+		BDF566B2444F8E81F8B9E6EE /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		FCA141D517AF12FE8B586950 /* SaveView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaveView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2697F39F023D496DFCFB6E5A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C38E49A8B697C1A2C2FBD34 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50BCE3DEE115BDFBFA3D054A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE882D660A1B0260DECE05B9 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		24E492742364FDA918224218 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				71A26A8EC1D6602418EA414C /* ConfettiSave.app */,
+				2622BA7B845A04780D06283C /* ConfettiShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7C149FA75942821607315842 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				96BEA0EA6C5B78A687FE9758 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		96BEA0EA6C5B78A687FE9758 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				BDF566B2444F8E81F8B9E6EE /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		A2FDDEF11DAA7D85DCCC0360 = {
+			isa = PBXGroup;
+			children = (
+				24E492742364FDA918224218 /* Products */,
+				7C149FA75942821607315842 /* Frameworks */,
+				9F90BBCACDA2C55E2B63B714 /* PhotoImport.swift */,
+				FCA141D517AF12FE8B586950 /* SaveView.swift */,
+				B0E984C235FE219A3856797A /* ConfettiSave.swift */,
+				78164052F4F50DEA4CAA844B /* ShareViewController.swift */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		415B6CA5E321F51E132CB9AC /* ConfettiShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1E63ABCF1214E671238FCCF /* Build configuration list for PBXNativeTarget "ConfettiShare" */;
+			buildPhases = (
+				0D141A3763F3BD97EB92983F /* Sources */,
+				2697F39F023D496DFCFB6E5A /* Frameworks */,
+				968CA84F8F63A57FEA72E6FD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ConfettiShare;
+			productName = ConfettiShare;
+			productReference = 2622BA7B845A04780D06283C /* ConfettiShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		91614EBBE7EA24705ED2A1FA /* ConfettiSave */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 811DD46CC88F7C8BDE6DB830 /* Build configuration list for PBXNativeTarget "ConfettiSave" */;
+			buildPhases = (
+				2B2BB4A0975F8D264AFF8B37 /* Sources */,
+				50BCE3DEE115BDFBFA3D054A /* Frameworks */,
+				8E876B0BF6E3EE16FDCF0BA6 /* Resources */,
+				1B89D492DA9805726E37D01E /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				82B39F469F1D22753F9E1279 /* PBXTargetDependency */,
+			);
+			name = ConfettiSave;
+			productName = ConfettiSave;
+			productReference = 71A26A8EC1D6602418EA414C /* ConfettiSave.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2C61433C4C8F99ACC96A9082 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = C5A1A1949F626993091D986D /* Build configuration list for PBXProject "ConfettiSave" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A2FDDEF11DAA7D85DCCC0360;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 24E492742364FDA918224218 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				91614EBBE7EA24705ED2A1FA /* ConfettiSave */,
+				415B6CA5E321F51E132CB9AC /* ConfettiShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8E876B0BF6E3EE16FDCF0BA6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		968CA84F8F63A57FEA72E6FD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0D141A3763F3BD97EB92983F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				770FDDAADA64E76D58645326 /* PhotoImport.swift in Sources */,
+				FFE04C6C0D1DEC684FB6F811 /* SaveView.swift in Sources */,
+				C26E1B12901F8F37B6D966AA /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B2BB4A0975F8D264AFF8B37 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D831EFEF757206090FE5D9EE /* PhotoImport.swift in Sources */,
+				7CE85CD15F51D3833445D9B2 /* SaveView.swift in Sources */,
+				23849A83A6AA8DEFE0661E38 /* ConfettiSave.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		82B39F469F1D22753F9E1279 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ConfettiShare;
+			target = 415B6CA5E321F51E132CB9AC /* ConfettiShare */;
+			targetProxy = DF70BF84FE2946954A763E04 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2FC4D142A22D661A0A8C5ED3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ConfettiSave.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winterhack.confettisave;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8B24D5D4AFE6D24EEABFEF82 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ConfettiSave.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winterhack.confettisave;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9447D4DEED113978FE5B8CBA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ConfettiShare.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winterhack.confettisave.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		993BBC73AF941AEA7EB55F8A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ConfettiShare.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winterhack.confettisave.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9F14BAC6CD2DA5DCCC1BFD11 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DBB8DE4ADB976E3312B17C49 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		811DD46CC88F7C8BDE6DB830 /* Build configuration list for PBXNativeTarget "ConfettiSave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8B24D5D4AFE6D24EEABFEF82 /* Release */,
+				2FC4D142A22D661A0A8C5ED3 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C5A1A1949F626993091D986D /* Build configuration list for PBXProject "ConfettiSave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DBB8DE4ADB976E3312B17C49 /* Debug */,
+				9F14BAC6CD2DA5DCCC1BFD11 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1E63ABCF1214E671238FCCF /* Build configuration list for PBXNativeTarget "ConfettiShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9447D4DEED113978FE5B8CBA /* Release */,
+				993BBC73AF941AEA7EB55F8A /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2C61433C4C8F99ACC96A9082 /* Project object */;
+}

@@ -1,0 +1,203 @@
+.links .theme-switch {
+  border: 1px solid var(--line);
+  background: #fff;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+}
+.links .theme-switch:hover {
+  background: #f1efe9;
+}
+.links .parties-label {
+  display: inline;
+}
+@media (max-width: 980px) {
+  .links {
+    gap: 15px;
+  }
+}
+@media (max-width: 480px) {
+  .links .parties-label {
+    display: none;
+  }
+  .links button:last-child {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .links button:last-child svg {
+    display: block;
+  }
+  .links .theme-switch {
+    width: 36px;
+    height: 36px;
+  }
+  .links {
+    gap: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .bar {
+    width: 94%;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .links {
+    gap: 9px;
+  }
+}
+
+/* Keep the paper, canvas, stickers and photos in their original colors. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #faf8f1;
+  --muted: #b6b2c2;
+  --line: #413e4c;
+  --surface: #23212b;
+  --layer: #302e39;
+  --hover: #44404f;
+  --charcoal: #19171e;
+  --stage: radial-gradient(circle, #9983cf3d 1px, transparent 1.1px) center/17px 17px, #332d49;
+  color: var(--ink);
+  background: #17161d;
+}
+[data-theme="dark"] header {
+  border-color: var(--line);
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: #b49af8;
+}
+[data-theme="dark"] :is(dialog, .studio aside, .sticker-search, .gallery .selection) {
+  background: var(--surface);
+}
+[data-theme="dark"] dialog::backdrop {
+  background: #090713b8;
+}
+[data-theme="dark"]
+  :is(
+    .input,
+    select,
+    textarea,
+    .secondary,
+    .option,
+    .choices button,
+    .links button:last-child,
+    .links .theme-switch,
+    .tools,
+    .shape-list button,
+    .line-style button,
+    .add-type button,
+    .icon-button
+  ) {
+  background: var(--layer);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-theme="dark"] .input input {
+  background: none;
+}
+[data-theme="dark"] :is(.sticker-search > label, .template-search) {
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.input svg, .input .placeholder, .workspace small, .album-lead .eyebrow) {
+  color: #d4cde3;
+}
+[data-theme="dark"] ::placeholder {
+  color: #ada9b8;
+}
+[data-theme="dark"] :is(.workspace, .preview, .album-cover, .drop) {
+  background: var(--stage);
+}
+[data-theme="dark"]
+  :is(
+    .secondary,
+    .icon-button,
+    .links button:last-child,
+    .links .theme-switch,
+    .party-nav a:not(.active),
+    .tabs [aria-pressed="false"],
+    .drawing-tools button,
+    .line-style button,
+    .shape-list button
+  ):hover {
+  background: var(--hover);
+}
+[data-theme="dark"]
+  :is(
+    .primary,
+    .button,
+    .party-nav .active,
+    .tabs [aria-pressed="true"],
+    .studio-tabs [aria-pressed="true"],
+    .drawing-tools [aria-pressed="true"],
+    .shape-list [aria-pressed="true"],
+    .line-style [aria-pressed="true"],
+    .themes label span
+  ) {
+  background: var(--yellow);
+  color: var(--charcoal);
+}
+[data-theme="dark"] .album-lead .button:not(.swipe-start) {
+  background: var(--ink);
+}
+[data-theme="dark"] :is(.primary, .button):hover:not(:disabled) {
+  background: #ffe578;
+}
+[data-theme="dark"] :is(.choices [aria-pressed="true"], .option:has(:checked)) {
+  background: #423755;
+  border-color: #c4a8ff;
+}
+[data-theme="dark"]
+  :is(
+    .stats div,
+    .album-link,
+    .grid button,
+    .snapshot,
+    .deck-buttons span,
+    .deck-card em,
+    .theme-options button span,
+    .themes label > svg,
+    .mini svg,
+    .album-lead .eyebrow span
+  ) {
+  color: var(--charcoal);
+}
+[data-theme="dark"] .stickers button {
+  background: #dedbe6;
+}
+[data-theme="dark"]
+  :is(
+    .grid button[aria-pressed="true"],
+    .themes label:has(:checked),
+    .theme-options [aria-pressed="true"] span
+  ) {
+  outline-color: var(--yellow);
+}
+[data-theme="dark"] .photo {
+  background: var(--layer);
+}
+[data-theme="dark"] .heart {
+  background: #17161dde;
+}
+[data-theme="dark"] .heart[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--charcoal);
+}
+[data-theme="dark"] .deck-progress progress::-webkit-progress-bar {
+  background: var(--hover);
+}
+[data-theme="dark"] .swipe-zone video {
+  background: black;
+}
+[data-theme="dark"] .error {
+  color: #ffc1c3;
+  background: #50252f;
+}
+[data-theme="dark"] .notice {
+  color: #bef6d2;
+  background: #214038;
+}
+body:has(.deck-dialog[open], .viewer[open]) {
+  overscroll-behavior-x: none;
+}
