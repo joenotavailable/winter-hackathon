@@ -39,7 +39,7 @@ def purge(party_id, before):
         for item in rows(KeyConditionExpression="partyId = :p",
                          ExpressionAttributeValues={":p": party_id},
                          ProjectionExpression="SK", ConsistentRead=True):
-            if item["SK"].startswith(("PHOTO#", "HASH#", "ASSET#")):
+            if item["SK"].startswith(("PHOTO#", "HASH#", "ASSET#", "EXPORT#")):
                 batch.delete_item(Key={"partyId": party_id, "SK": item["SK"]})
     # Only drop the queue flag on success. Partial failures retry next run.
     common.table().update_item(

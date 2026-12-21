@@ -35,7 +35,9 @@ CORS for host edits. Photo uploads use signed S3 URLs in either mode.
 4. Open Photo dump to upload photos, browse similar shots or swipe left to
    skip and right to keep. Picks stay in this browser and never delete a
    shared photo. Choose Original, High quality or Save space for one photo
-   or a ZIP. Large ZIPs use browser memory, so use smaller batches on phones.
+   or a ZIP. Real album ZIPs prepare on the server, show progress, and provide
+   a direct download link. The limit is 500 photos / 1 GiB of originals per
+   export. Demo ZIPs and Motion Photo conversion still use browser memory.
 5. For Live Photos, select the unmodified matching HEIC/JPEG and MOV together
    with the same base filename. The files keep their original metadata.
    Play Live uses the browser's video decoder. See [saving to Photos](#saving-to-photos)

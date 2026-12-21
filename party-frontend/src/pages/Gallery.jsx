@@ -1,3 +1,4 @@
+import { mergePreviews } from "../lib/galleryRefresh";
 import { useExpired, expiryText } from "../lib/expiry";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -66,7 +67,7 @@ export default function Gallery({ demo = false }) {
         const data = await api.listPhotos(partyId, { refresh: true });
         if (active) {
           if (data.photoExpiresAt) cutoff = Number(data.photoExpiresAt) * 1000;
-          setClusters(data.clusters || []);
+          setClusters((previous) => mergePreviews(previous, data.clusters || []));
           if (data.photoExpiresAt)
             setParty((prev) =>
               prev.photoExpiresAt === data.photoExpiresAt
@@ -80,23 +81,26 @@ export default function Gallery({ demo = false }) {
       }
       if (active) timer = setTimeout(poll, 5000);
     }
-    Promise.allSettled([api.getParty(partyId), api.listPhotos(partyId)]).then(([partyResult, photosResult]) => {
-      if (!active) return;
-      if (partyResult.status === "fulfilled") {
-        const data = partyResult.value;
-        rememberInvite(partyId);
-        if (data.photoExpiresAt) cutoff = Number(data.photoExpiresAt) * 1000;
-        setParty(data);
-        if (!data.photoExpiresAt || Number(data.photoExpiresAt) * 1000 > Date.now()) poll();
-      } else {
-        setLoadError(partyResult.reason.message);
-      }
-      if (photosResult.status === "fulfilled") {
-        setClusters(photosResult.value.clusters || []);
-      } else if (partyResult.status === "fulfilled") {
-        setLoadError(photosResult.reason.message);
-      }
-    });
+    Promise.allSettled([api.getParty(partyId), api.listPhotos(partyId)]).then(
+      ([partyResult, photosResult]) => {
+        if (!active) return;
+        if (partyResult.status === "fulfilled") {
+          const data = partyResult.value;
+          rememberInvite(partyId);
+          if (data.photoExpiresAt) cutoff = Number(data.photoExpiresAt) * 1000;
+          setParty(data);
+          if (!data.photoExpiresAt || Number(data.photoExpiresAt) * 1000 > Date.now())
+            timer = setTimeout(poll, 5000);
+        } else {
+          setLoadError(partyResult.reason.message);
+        }
+        if (photosResult.status === "fulfilled") {
+          setClusters(mergePreviews([], photosResult.value.clusters || [], photosResult.value.fetchedAt));
+        } else if (partyResult.status === "fulfilled") {
+          setLoadError(photosResult.reason.message);
+        }
+      },
+    );
     return () => {
       active = false;
       clearTimeout(timer);

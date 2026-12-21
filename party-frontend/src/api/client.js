@@ -12,7 +12,10 @@ function invalidateParty(partyId) {
   getCache.delete(`/parties/${partyId}/photos`);
 }
 
-async function request(path, { method = "GET", body, partyId, needsHostSecret = false } = {}) {
+async function request(
+  path,
+  { method = "GET", body, partyId, needsHostSecret = false, signal } = {},
+) {
   if (!import.meta.env.VITE_API_URL)
     throw new Error("Set VITE_API_URL in .env and restart Vite to connect the party service.");
   const headers = { "Content-Type": "application/json", "X-Guest-Id": getGuestId() };
@@ -29,6 +32,7 @@ async function request(path, { method = "GET", body, partyId, needsHostSecret = 
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   const data = await res.json().catch(() => null);
@@ -91,13 +95,26 @@ export const api = {
 
   presignPhoto: (partyId, payload) =>
     request(`/parties/${partyId}/photos/presign`, { method: "POST", body: payload }),
-  listPhotos: (partyId, options) => cachedGet(`/parties/${partyId}/photos`, options),
+  listPhotos: async (partyId, options) => {
+    const path = `/parties/${partyId}/photos`;
+    const cached = getCache.get(path);
+    // Don't replay expired image credentials after a long navigation gap.
+    const data = await cachedGet(
+      path,
+      cached && Date.now() - cached.at >= GET_CACHE_MS ? { refresh: true } : options,
+    );
+    return { ...data, fetchedAt: getCache.get(path)?.at };
+  },
   swipePhoto: (partyId, photoId, action) =>
     request(`/parties/${partyId}/photos/${photoId}/swipe`, { method: "POST", body: { action } }),
   downloadPhoto: (partyId, photoId, { format = "original", quality = "original", pair = false } = {}) =>
     request(
       `/parties/${partyId}/photos/${photoId}/download?format=${format}&quality=${quality}&pair=${pair}`,
     ),
+  createExport: (partyId, selection, signal) =>
+    request(`/parties/${partyId}/exports`, { method: "POST", body: selection, signal }),
+  getExport: (partyId, exportId, signal) =>
+    request(`/parties/${partyId}/exports/${exportId}`, { signal }),
 
   presignCollage: (partyId) =>
     request(`/parties/${partyId}/collage/presign`, { method: "POST", partyId, needsHostSecret: true }),

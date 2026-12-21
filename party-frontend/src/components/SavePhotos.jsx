@@ -4,6 +4,8 @@ import { preparePhotos, downloadFiles, saveBlob } from "../lib/photos";
 import { canShareFiles, batchProblem, saveFlow, sharePhotoBatch, isAppleTouchDevice } from "../lib/media";
 import { Dialog, ErrorMessage } from "./UI";
 import "./savePhotos.css";
+import { serverZipSelection } from "../lib/exports";
+import ServerExport from "./ServerExport";
 
 const formats = [
   ["original", "Original", "Full resolution"],
@@ -218,6 +220,7 @@ export function DownloadDialog({ partyId, photos, close }) {
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
   const [files, setFiles] = useState(null);
+  const [serverExport, setServerExport] = useState(null);
   const live = photos.some((p) => p.isLivePhoto);
   const original = quality === "original";
   const multiple = photos.length > 1 || (live && mode === "pair");
@@ -246,6 +249,11 @@ export function DownloadDialog({ partyId, photos, close }) {
   }, [opening, partyId, photos]);
   async function prepare(download) {
     if (progress) return;
+    const selection = download && serverZipSelection(photos, quality, mode);
+    if (selection) {
+      setServerExport(selection);
+      return;
+    }
     setDownloading(download);
     setError("");
     try {
@@ -269,7 +277,9 @@ export function DownloadDialog({ partyId, photos, close }) {
       }}
       busy={!!progress}
     >
-      {opening ? (
+      {serverExport ? (
+        <ServerExport partyId={partyId} selection={serverExport} back={() => setServerExport(null)} />
+      ) : opening ? (
         <>
           <h2>Save to Photos</h2>
           <p role="status">Loading the original image…</p>

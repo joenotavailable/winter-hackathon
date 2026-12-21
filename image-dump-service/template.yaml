@@ -16,9 +16,16 @@ Parameters:
     Default: 'false'
     AllowedValues: ['true', 'false']
     Description: Set true only when account-level S3 public access blocks allow bucket policies.
+  EnableCloudFront:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true once the AWS account is verified for CloudFront distributions.
 
 Conditions:
   PublishTemplateAssets: !Equals [!Ref EnablePublicTemplateAssets, 'true']
+  UseCloudFront: !Equals [!Ref EnableCloudFront, 'true']
+  CreateBucketPolicy: !Or [!Condition UseCloudFront, !Condition PublishTemplateAssets]
 
 Globals:
   Function:
@@ -39,6 +46,9 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: exportTtl
+        Enabled: true
       AttributeDefinitions:
         - AttributeName: partyId
           AttributeType: S
@@ -80,6 +90,19 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Ref PartyBucketName
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpirePhotoExports
+            Status: Enabled
+            TagFilters:
+              - Key: photo-export
+                Value: 'true'
+            ExpirationInDays: 1
+          - Id: AbortIncompletePhotoExports
+            Status: Enabled
+            Prefix: derivatives/
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
       CorsConfiguration:
         CorsRules:
           - AllowedOrigins: ['*']
@@ -97,21 +120,181 @@ Resources:
     DependsOn:
       - ProcessingQueuePolicy
 
-  # Theme/template assets (backgrounds, stickers, default invite + collage
-  # layouts) are plain static files -- no Lambda needed to serve them, just
-  # a scoped public-read policy on this one prefix. Upload templates.json +
-  # images under assets/templates/ after deploy (see README).
+  # The signing key stays in KMS. CloudFront receives only its public half.
+  MediaSigningKey:
+    Type: AWS::KMS::Key
+    Condition: UseCloudFront
+    Properties:
+      KeySpec: RSA_2048
+      KeyUsage: SIGN_VERIFY
+      Description: Sign time-limited photo delivery policies
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+
+  ExportMediaPublicKey:
+    Type: AWS::Serverless::Function
+    Condition: UseCloudFront
+    Properties:
+      Handler: index.handler
+      Timeout: 60
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: kms:GetPublicKey
+              Resource: !GetAtt MediaSigningKey.Arn
+      InlineCode: |
+        import base64, boto3, json, textwrap, urllib.request
+
+        def send_cfn(event, context, status, data, physical_id):
+            body = json.dumps({
+                "Status": status,
+                "Reason": f"See CloudWatch Log Stream: {context.log_stream_name}",
+                "PhysicalResourceId": physical_id,
+                "StackId": event["StackId"],
+                "RequestId": event["RequestId"],
+                "LogicalResourceId": event["LogicalResourceId"],
+                "Data": data,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                event["ResponseURL"],
+                data=body,
+                method="PUT",
+                headers={"Content-Type": "", "Content-Length": str(len(body))},
+            )
+            urllib.request.urlopen(req).read()
+
+        def handler(event, context):
+            key = event["ResourceProperties"]["KeyId"]
+            try:
+                data = {}
+                if event["RequestType"] != "Delete":
+                    der = boto3.client("kms").get_public_key(KeyId=key)["PublicKey"]
+                    body = textwrap.fill(base64.b64encode(der).decode("ascii"), 64)
+                    data["Pem"] = "-----BEGIN PUBLIC KEY-----\n" + body + "\n-----END PUBLIC KEY-----\n"
+            except Exception:
+                send_cfn(event, context, "FAILED", {}, key)
+                return
+            send_cfn(event, context, "SUCCESS", data, key)
+
+  MediaPublicKeyMaterial:
+    Type: Custom::MediaPublicKey
+    Condition: UseCloudFront
+    Properties:
+      ServiceToken: !GetAtt ExportMediaPublicKey.Arn
+      KeyId: !Ref MediaSigningKey
+
+  MediaPublicKey:
+    Type: AWS::CloudFront::PublicKey
+    Condition: UseCloudFront
+    Properties:
+      PublicKeyConfig:
+        CallerReference: !Ref MediaSigningKey
+        Name: !Sub 'confetti-${MediaSigningKey}'
+        EncodedKey: !GetAtt MediaPublicKeyMaterial.Pem
+
+  MediaKeyGroup:
+    Type: AWS::CloudFront::KeyGroup
+    Condition: UseCloudFront
+    Properties:
+      KeyGroupConfig:
+        Name: !Sub 'confetti-${MediaSigningKey}'
+        Items: [!Ref MediaPublicKey]
+
+  MediaOriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: UseCloudFront
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'confetti-${MediaSigningKey}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  MediaResponseHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Condition: UseCloudFront
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub 'confetti-${MediaSigningKey}'
+        CorsConfig:
+          AccessControlAllowCredentials: false
+          AccessControlAllowHeaders: {Items: ['*']}
+          AccessControlAllowMethods: {Items: [GET, HEAD]}
+          AccessControlAllowOrigins: {Items: ['*']}
+          OriginOverride: true
+        SecurityHeadersConfig:
+          ContentTypeOptions: {Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+          StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, Override: true}
+          ContentSecurityPolicy: {ContentSecurityPolicy: "default-src 'none'", Override: true}
+        # Viewer only. The edge may reuse a cached image after checking each signature.
+        CustomHeadersConfig:
+          Items:
+            - {Header: Cache-Control, Value: 'private, no-store', Override: true}
+
+  PhotoDistribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: UseCloudFront
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Confetti private previews and resized photos
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        Origins:
+          - Id: PartyMedia
+            DomainName: !GetAtt PartyBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt MediaOriginAccess.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+        DefaultCacheBehavior:
+          TargetOriginId: PartyMedia
+          ViewerProtocolPolicy: https-only
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          TrustedKeyGroups: [!Ref MediaKeyGroup]
+          ResponseHeadersPolicyId: !Ref MediaResponseHeaders
+          # AWS Managed-CachingOptimized. Viewer signatures are not cache keys.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          - {ErrorCode: 403, ErrorCachingMinTTL: 1}
+          - {ErrorCode: 404, ErrorCachingMinTTL: 1}
+
+  # Keep one bucket policy even when optional public template assets are enabled.
   TemplateAssetsBucketPolicy:
     Type: AWS::S3::BucketPolicy
-    Condition: PublishTemplateAssets
+    Condition: CreateBucketPolicy
     Properties:
       Bucket: !Ref PartyBucket
       PolicyDocument:
+        Version: '2012-10-17'
         Statement:
-          - Effect: Allow
-            Principal: '*'
-            Action: s3:GetObject
-            Resource: !Sub 'arn:aws:s3:::${PartyBucketName}/assets/templates/*'
+          - !If
+            - UseCloudFront
+            - Effect: Allow
+              Principal: {Service: cloudfront.amazonaws.com}
+              Action: s3:GetObject
+              Resource:
+                - !Sub '${PartyBucket.Arn}/derivatives/*/*/*.jpg'
+                - !Sub '${PartyBucket.Arn}/derivatives/*/*/*.png'
+                - !Sub '${PartyBucket.Arn}/derivatives/*/*/*.webp'
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PhotoDistribution}'
+            - !Ref AWS::NoValue
+          - !If
+            - PublishTemplateAssets
+            - Effect: Allow
+              Principal: '*'
+              Action: s3:GetObject
+              Resource: !Sub '${PartyBucket.Arn}/assets/templates/*'
+            - !Ref AWS::NoValue
 
   ProcessingDLQ:
     Type: AWS::SQS::Queue
@@ -148,6 +331,66 @@ Resources:
     Properties:
       ContentUri: layers/common/
       CompatibleRuntimes: [python3.12]
+
+  ExportDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+
+  ExportQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 1800  # Six times the export worker's timeout.
+      MessageRetentionPeriod: 86400
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ExportDLQ.Arn
+        maxReceiveCount: 3
+
+  ExportQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ExportQueue]
+      PolicyDocument:
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: sqs:*
+            Resource: !GetAtt ExportQueue.Arn
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  ExportDLQPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ExportDLQ]
+      PolicyDocument:
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: sqs:*
+            Resource: !GetAtt ExportDLQ.Arn
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  ExportDLQAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Photo export jobs exhausted their retries; inspect ExportDLQ.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt ExportDLQ.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
 
   # ---------------------------------------------------------------- API
   PartyApi:
@@ -275,7 +518,19 @@ Resources:
       CodeUri: functions/list_photos/
       Handler: app.lambda_handler
       Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          MEDIA_CDN_DOMAIN: !If [UseCloudFront, !GetAtt PhotoDistribution.DomainName, '']
+          MEDIA_PUBLIC_KEY: !If [UseCloudFront, !Ref MediaPublicKey, '']
+          MEDIA_KMS_KEY: !If [UseCloudFront, !GetAtt MediaSigningKey.Arn, '']
       Policies:
+        - !If
+          - UseCloudFront
+          - Statement:
+              - Effect: Allow
+                Action: kms:Sign
+                Resource: !GetAtt MediaSigningKey.Arn
+          - !Ref AWS::NoValue
         - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
         - S3ReadPolicy: {BucketName: !Ref PartyBucketName}
       Events:
@@ -310,7 +565,19 @@ Resources:
       Layers: [!Ref CommonLayer]
       MemorySize: 1024
       Timeout: 30
+      Environment:
+        Variables:
+          MEDIA_CDN_DOMAIN: !If [UseCloudFront, !GetAtt PhotoDistribution.DomainName, '']
+          MEDIA_PUBLIC_KEY: !If [UseCloudFront, !Ref MediaPublicKey, '']
+          MEDIA_KMS_KEY: !If [UseCloudFront, !GetAtt MediaSigningKey.Arn, '']
       Policies:
+        - !If
+          - UseCloudFront
+          - Statement:
+              - Effect: Allow
+                Action: kms:Sign
+                Resource: !GetAtt MediaSigningKey.Arn
+          - !Ref AWS::NoValue
         - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
         - S3CrudPolicy: {BucketName: !Ref PartyBucketName}
       Events:
@@ -324,6 +591,92 @@ Resources:
       BuildMethod: python3.12
 
   # ---------------------------------------------------------------- parties / invite
+  CreateExportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/create_export/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          EXPORT_QUEUE_URL: !Ref ExportQueue
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PhotosTable.Arn
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt ExportQueue.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${PartyBucket.Arn}/derivatives/*/exports/*'
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/exports
+            Method: POST
+
+  GetExportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/get_export/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref PhotosTable}
+        - Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${PartyBucket.Arn}/derivatives/*/exports/*'
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PartyApi
+            Path: /parties/{partyId}/exports/{exportId}
+            Method: GET
+
+  ExportWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/export_worker/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      MemorySize: 2048
+      EphemeralStorage: {Size: 3072}
+      Timeout: 300
+      Policies:
+        - SQSPollerPolicy: {QueueName: !GetAtt ExportQueue.QueueName}
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PhotosTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource:
+                - !Sub '${PartyBucket.Arn}/originals/*'
+                - !Sub '${PartyBucket.Arn}/derivatives/*'
+            - Effect: Allow
+              Action: [s3:PutObject, s3:PutObjectTagging, s3:AbortMultipartUpload]
+              Resource: !Sub '${PartyBucket.Arn}/derivatives/*'
+            - Effect: Allow
+              Action: s3:DeleteObject
+              Resource: !Sub '${PartyBucket.Arn}/derivatives/*/exports/*'
+      Events:
+        Jobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ExportQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig:
+              MaximumConcurrency: 4
+    Metadata:
+      BuildMethod: python3.12
+
   CreatePartyFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -474,6 +827,10 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref MarkFailedFunction}
 
 Outputs:
+  PhotoCdnDomain:
+    Condition: UseCloudFront
+    Description: Private CloudFront media domain
+    Value: !GetAtt PhotoDistribution.DomainName
   ApiUrl:
     Description: Base URL for the photo-dump API
     Value: !Sub 'https://${PartyApi}.execute-api.${AWS::Region}.amazonaws.com'

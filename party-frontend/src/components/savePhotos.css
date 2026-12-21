@@ -11,6 +11,10 @@
   margin: 0;
   font-size: 28px;
 }
+.save-dialog .export-progress {
+  width: 100%;
+  accent-color: var(--ink);
+}
 .save-qualities {
   display: grid;
   gap: 7px;

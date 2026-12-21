@@ -7,6 +7,7 @@ the frontend. Video-only halves of Live Photos are attached to their
 still image's record via pairedPhotoId rather than listed separately.
 """
 import common
+from media_delivery import media_url
 
 VISIBLE_STATUSES = {"PREVIEW_READY", "READY", "KEPT", "DISCARDED", "NO_PREVIEW_NEEDED"}
 
@@ -40,9 +41,7 @@ def lambda_handler(event, context):
             preview_key = m.get("previewKey")
             preview_url = None
             if preview_key:
-                preview_url = common.s3_client().generate_presigned_url(
-                    "get_object", Params={"Bucket": common.BUCKET_NAME, "Key": preview_key}, ExpiresIn=common.photo_lifetime(party, 300)
-                )
+                preview_url = media_url(party, preview_key)
             photos.append({
                 "photoId": m["photoId"],
                 "status": m.get("status"),

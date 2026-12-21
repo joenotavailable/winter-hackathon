@@ -1,5 +1,5 @@
 import { expiryText, useExpired } from "../lib/expiry";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowRight, Images, UserRound, CalendarDays, MapPin, Check, Minus, Plus } from "lucide-react";
 import { isHost, rememberInvite } from "../lib/identity";
@@ -53,11 +53,12 @@ function GuestPage({ partyId }) {
       setBusy(false);
     }
   }
+  const details = useMemo(() => party && detailsFromParty(party), [party]);
   const expired = useExpired(party?.photoExpiresAt);
   if (!party) return <Loading error={loadError} />;
   return (
     <div className="split guest">
-      <Preview details={detailsFromParty(party)} label="Your invite" />
+      <Preview details={details} label="Your invite" />
       <div className="stack">
         <div>
           <h1>{party.title}</h1>

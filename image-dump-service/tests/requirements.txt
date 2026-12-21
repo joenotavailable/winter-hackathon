@@ -1,0 +1,4 @@
+boto3
+Pillow==10.4.0
+pillow-heif==0.18.0
+moto[dynamodb,s3,sqs]>=5,<6
